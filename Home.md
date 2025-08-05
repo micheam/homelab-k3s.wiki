@@ -1,7 +1,8 @@
 ## 🏠 Applications
 
 ### Currently Running
-- [Minecraft Server](https://github.com/micheam/homelab-k3s/wiki/Minecraft-Server-Setup) - Family Minecraft server
+- [Minecraft Vanilla Server](https://github.com/micheam/homelab-k3s/wiki/Minecraft-Server-Setup) - Family Minecraft server (Port 30565)
+- [Minecraft Fabric Server](https://github.com/micheam/homelab-k3s/wiki/Minecraft-Server-Setup#fabricサーバーのセットアップ) - Modded server with performance optimizations (Port 30566)
 
 ### Planned
 - Media Server (Plex/Jellyfin)

@@ -56,6 +56,7 @@ sudo k3s kubectl get pv,pvc -n minecraft
 
 ### 4. 接続情報
 
+#### Vanillaサーバー
 - **サーバーアドレス**: `${NODE_IP}:30565`
 - **確認方法**:
   ```bash
@@ -63,6 +64,80 @@ sudo k3s kubectl get pv,pvc -n minecraft
   ```
 - **Minecraftバージョン**: 最新版（自動更新）
     なお、イメージは java24-graalvm にしてみた
+
+#### Fabricサーバー（Modded）
+- **サーバーアドレス**: `${NODE_IP}:30566`
+- **サーバータイプ**: Fabric with performance mods
+- **自動インストールMod**: Fabric API, Sodium, Lithium, Iris Shaders
+- **クライアント要件**: 上記のModを全てインストール済みのFabricクライアント
+
+## Fabricサーバーのセットアップ
+
+### 概要
+パフォーマンス最適化ModとシェーダーサポートをもつFabricサーバーを追加しました。Vanillaサーバーとは別のポートで動作します。
+
+### 含まれるMod
+- **Fabric API**: Fabric Modの基盤
+- **Sodium**: クライアント側のレンダリング最適化
+- **Lithium**: サーバー側のティック処理最適化
+- **Iris Shaders**: OptiFine互換のシェーダーサポート
+
+### クライアント側の準備
+
+#### 1. Fabric Loaderのインストール
+1. [Fabric公式サイト](https://fabricmc.net/use/installer/)からインストーラーをダウンロード
+2. Minecraft 1.21.8（または対応バージョン）を選択してインストール
+
+#### 2. 必須Modのダウンロード
+以下のModを`.minecraft/mods/`フォルダに配置：
+- [Fabric API](https://modrinth.com/mod/fabric-api)
+- [Sodium](https://modrinth.com/mod/sodium)
+- [Lithium](https://modrinth.com/mod/lithium)
+- [Iris Shaders](https://modrinth.com/mod/iris)
+
+#### 3. シェーダーパック（オプション）
+シェーダーを使用する場合は、`.minecraft/shaderpacks/`フォルダに配置
+
+### デプロイ手順
+
+```bash
+# ローカル設定の初期化
+./scripts/setup/init-local.sh
+
+# 設定ファイルの編集
+vim apps/minecraft-fabric/config.env
+vim apps/minecraft-fabric/pv-local.yaml
+
+# デプロイ
+sudo k3s kubectl apply -k apps/minecraft-fabric/
+
+# 状態確認
+sudo k3s kubectl get all -n minecraft-fabric
+```
+
+### Fabricサーバーの運用
+
+#### ログ確認
+```bash
+sudo k3s kubectl logs -n minecraft-fabric -l app=minecraft-fabric -f
+```
+
+#### コンソールアクセス
+```bash
+sudo k3s kubectl exec -it -n minecraft-fabric deployment/minecraft-fabric-server -- rcon-cli
+```
+
+#### 再起動
+```bash
+sudo k3s kubectl rollout restart -n minecraft-fabric deployment/minecraft-fabric-server
+```
+
+#### Mod更新
+`config.env`の`MODRINTH_PROJECTS`を編集後、再デプロイ：
+```bash
+sudo k3s kubectl apply -k apps/minecraft-fabric/
+sudo k3s kubectl rollout restart -n minecraft-fabric deployment/minecraft-fabric-server
+```
 
 ## 今後の運用
 
@@ -176,7 +251,12 @@ sudo firewall-cmd --list-ports
 #### リポジトリ構造
 ```
 homelab-k3s/
-├── apps/minecraft/         # Minecraftアプリケーション
+├── apps/minecraft/         # Minecraft Vanillaサーバー
+│   ├── *.yaml             # Kubernetesマニフェスト（Git管理）
+│   ├── *.example          # 設定テンプレート（Git管理）
+│   ├── config.env         # 実際の設定（Git管理外）
+│   └── pv-local.yaml      # ローカルPV設定（Git管理外）
+├── apps/minecraft-fabric/  # Minecraft Fabricサーバー（Modded）
 │   ├── *.yaml             # Kubernetesマニフェスト（Git管理）
 │   ├── *.example          # 設定テンプレート（Git管理）
 │   ├── config.env         # 実際の設定（Git管理外）
@@ -198,6 +278,7 @@ homelab-k3s/
 
 # Application適用
 sudo k3s kubectl apply -f apps/argocd/applications/minecraft.yaml
+sudo k3s kubectl apply -f apps/argocd/applications/minecraft-fabric.yaml
 ```
 
 ## 注意事項
